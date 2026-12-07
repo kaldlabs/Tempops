@@ -1,21 +1,47 @@
 # tempops
 
-**Predict project delays before they happen.**
+**Commercial Gantt workspace with dependency tracking, realtime collaboration, and deterministic schedule-risk analysis.**
 
-tempops is a commercial Gantt planning workspace for project timelines, dependencies, workload, risk signals, activity logs, notifications, integrations, templates, and admin-managed user environments.
+tempops combines a high-density Next.js Gantt canvas with an async FastAPI backend, WebSocket room updates, automation rules, and project health diagnostics.
 
-## Stack
+---
 
-- Backend: FastAPI, SQLAlchemy async, Pydantic v2
-- Frontend: Next.js, React, TanStack Query, Zustand
-- Database: SQLite for local development, PostgreSQL for production
-- Realtime-ready: WebSocket project channels
-- Workflow: audit logs, notification center, automation rules, template gallery, global search
+## Architecture & Capabilities
+
+- **Gantt Canvas & Analytics (`frontend/`)**: Interactive timeline grid, dependency tracking, task side panel, reports dashboard (`Recharts`), `TanStack Query`, and `Zustand` state stores.
+- **Async REST & WebSockets (`backend/app/routers/`)**:
+  - Auth & RBAC (`/api/v1/auth/*`, JWT + Argon2 + optional Google OAuth)
+  - Projects, Tasks, Dependencies & Gantt (`/api/v1/projects`, `/tasks`, `/dependencies`, `/gantt`)
+  - Realtime collaboration rooms (`/ws/projects/{project_id}`)
+  - Workflow automation, audit logs, templates & global search (`/workflow`)
+  - Deterministic Schedule-Risk ML Analyzer (`/ml/projects/{project_id}/analysis`) flagging blocked dependencies, overdue milestones, and execution health (`healthy` / `watch` / `critical`)
+  - Async AI job & WBS breakdown scaffolding (`/ai/jobs`, `/ai/breakdown`, `/ai/nl-to-gantt`)
+
+---
+
+## Tech Stack
+
+| Layer | Stack |
+| :--- | :--- |
+| **Frontend** | Next.js 16, React 19, TypeScript, TanStack Query, Zustand, Recharts |
+| **Backend** | FastAPI, SQLAlchemy 2 (Async), Pydantic v2, Alembic, SlowAPI, Argon2 |
+| **Data & Queue** | SQLite (dev) / PostgreSQL 16 (prod), Redis 7, RabbitMQ |
+| **Deployment** | Docker Compose (`tempops-db`, `tempops-redis`, `tempops-rabbitmq`, `tempops-api`, `tempops-web`) |
+
+---
 
 ## Local Development
 
-Backend:
+### Option 1: Docker Compose
+```bash
+docker compose up --build -d
+docker compose ps
+```
+Frontend runs on `http://localhost:3000` and API docs on `http://localhost:8000/docs`.
 
+### Option 2: Run Services Locally
+
+**Backend:**
 ```bash
 cd backend
 pip install -r requirements.txt
@@ -23,86 +49,31 @@ python seed_data.py
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Frontend:
-
+**Frontend:**
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-
-Open:
-
-```text
-http://localhost:3005
-```
-
-## Environment
-
-Backend uses `backend/.env`.
-
-Frontend uses `frontend/.env.local`.
-
-Recommended local frontend env:
-
-```bash
+Open `http://localhost:3005`. Recommended `frontend/.env.local`:
+```env
 TEMPOPS_API_ORIGIN=http://127.0.0.1:8000
 NEXT_PUBLIC_API_URL=/api/v1
 NEXT_ALLOWED_DEV_ORIGINS=localhost:3005,127.0.0.1:3005
 ```
 
-No server IP is required in source code. Use environment variables for server-specific hosts.
+> Change seeded credentials (`admin` / `adminpass123`, `user` / `userpass123`) and `SECRET_KEY` before deploying beyond local development.
 
-## Docker Compose
-
-```bash
-docker compose up --build -d
-docker compose ps
-docker compose logs -f tempops-api
-```
-
-Stop:
-
-```bash
-docker compose down
-```
-
-## Production Notes
-
-- Use PostgreSQL for `DATABASE_URL`.
-- Set a permanent `SECRET_KEY`.
-- Set backend `CORS_ORIGINS` to your frontend domain.
-- Set frontend `TEMPOPS_API_ORIGIN` to your API origin.
-- Run both services behind HTTPS.
-- Keep generated files such as `.next`, `node_modules`, databases, and logs out of Git.
-
-## Default Accounts
-
-Seed data creates:
-
-- Admin: `admin` / `adminpass123`
-- User: `user` / `userpass123`
-
-Change these before any real deployment.
+---
 
 ## Verification
 
-Backend:
-
 ```bash
-cd backend
-python -m compileall app
+# Backend syntax check
+cd backend && python -m compileall app
+
+# Frontend typecheck, lint & production build
+cd frontend && npm run lint && npm run build
 ```
 
-Frontend:
-
-```bash
-cd frontend
-npm run lint
-npm run build
-```
-
-## More Docs
-
-- Backend: `backend/README.md`
-- Frontend: `frontend/README.md`
+See also [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
